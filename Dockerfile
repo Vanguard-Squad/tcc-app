@@ -27,6 +27,14 @@ RUN mkdir -p /app/log /app/tmp /app/storage /home/app && \
 ENV HOME=/home/app
 USER app
 
+RUN RAILS_ENV=production \
+    DATABASE_URL=postgresql://build:build@localhost/tcc_app_production \
+    CACHE_DATABASE_URL=postgresql://build:build@localhost/tcc_app_production_cache \
+    QUEUE_DATABASE_URL=postgresql://build:build@localhost/tcc_app_production_queue \
+    CABLE_DATABASE_URL=postgresql://build:build@localhost/tcc_app_production_cable \
+    SECRET_KEY_BASE_DUMMY=1 \
+    bundle exec rails assets:precompile
+
 EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
