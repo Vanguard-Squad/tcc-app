@@ -27,6 +27,8 @@ Esse reset remove o banco e os anexos locais mantidos pelos volumes do Compose p
 
 `compose.production.yml` inicia o servidor web e um worker separado, com PostgreSQL 17, volumes persistentes, usuário não root e healthcheck HTTP em `/up`. O entrypoint executa `db:prepare` antes do servidor; o worker só inicia depois do healthcheck do servidor.
 
+O Dockerfile pré-compila os assets durante o build usando URLs de banco fictícias, sem conectar a um banco. O Compose ativa `RAILS_SERVE_STATIC_FILES` para servir os arquivos compilados pelo próprio container.
+
 Configure fora do repositório:
 
 - `DB_PASSWORD`: senha URL-safe do usuário PostgreSQL `navway` neste Compose; para outros caracteres, aplique percent-encoding ao formar as URLs.

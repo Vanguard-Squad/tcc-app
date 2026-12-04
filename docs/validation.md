@@ -1,6 +1,6 @@
 # Validação final
 
-Registro da árvore de código do branch `docs/portfolio` no commit `45a7bda`, validada em 4 de dezembro de 2026 antes deste commit documental. Todas as verificações foram executadas em containers Docker. O teste usou PostgreSQL descartável 17 e as dependências de `Gemfile.lock`; nenhum dado de produção foi usado.
+As suítes e a cobertura abaixo foram executadas na árvore de código do branch `docs/portfolio` no commit `45a7bda`, em 4 de dezembro de 2026. A simulação de produção foi revalidada na árvore final `db73078`. Todas as verificações foram executadas em containers Docker, com PostgreSQL descartável 17 e as dependências de `Gemfile.lock`; nenhum dado de produção foi usado.
 
 ## Resultados
 
@@ -13,12 +13,12 @@ Registro da árvore de código do branch `docs/portfolio` no commit `45a7bda`, v
 | `bin/brakeman --no-pager` | Brakeman 8.1.1, Rails 8.1.4.1, 80 verificações, 0 avisos. |
 | `bin/bundler-audit check --update` | Nenhuma vulnerabilidade nas dependências Ruby; banco de avisos atualizado em 4 de dezembro de 2026. |
 | `bin/importmap audit` | Nenhum pacote vulnerável encontrado. |
-| Gitleaks 8.24.3 | 68 commits e aproximadamente 1,04 MB examinados; nenhum segredo encontrado. A saída foi redigida. |
-| Compose de produção simulado | Build concluído; PostgreSQL saudável; web saudável; worker iniciado; `/up` respondeu 200. A simulação HTTP local manteve `ASSUME_SSL` e `FORCE_SSL` desligados; ambos ativaram quando definidos para o cenário de proxy TLS. Credenciais usadas eram fictícias e descartáveis. |
+| Gitleaks 8.24.3 | 93 commits de todos os branches e aproximadamente 1,09 MB examinados; nenhum segredo encontrado. A saída foi redigida. |
+| Compose de produção simulado | Build concluído com pré-compilação dos assets; PostgreSQL e web saudáveis; worker iniciado. `/up` e `/assets/actioncable.esm-e0ec9819.js` responderam 200. Login sintético abriu o painel, o navegador confirmou a assinatura Action Cable e recebeu um broadcast do Solid Cable. A simulação HTTP local manteve `ASSUME_SSL` e `FORCE_SSL` desligados. Credenciais e dados eram fictícios e descartáveis. |
 
 ## Limites da cobertura e validação
 
-A cobertura de 93,93% considera somente linhas executáveis dos arquivos Ruby de `app/` que foram carregados pela suíte unitária. Ela não inclui arquivos não carregados, JavaScript, templates não alcançados nem cobertura dos system tests. Portanto, não representa cobertura total do repositório.
+A cobertura de 93,91% considera somente linhas executáveis dos arquivos Ruby de `app/` que foram carregados pela suíte unitária. Ela não inclui arquivos não carregados, JavaScript, templates não alcançados nem cobertura dos system tests. Portanto, não representa cobertura total do repositório.
 
 Os system tests cobrem os fluxos críticos de gestor, aluno e motorista no Chromium. Compatibilidade Hotwire Native não foi validada em um app móvel. Geocodificação e disponibilidade real de serviços externos não foram testadas contra provedores externos; os limites e medições estão em [performance.md](performance.md).
 
