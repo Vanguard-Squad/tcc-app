@@ -68,21 +68,28 @@ module Students
       trip = create_trip!(vehicle: @vehicle, driver: @driver, direction: :outbound)
       sign_in(@student_user)
       event_id = SecureRandom.uuid
-      params = { trip_id: trip.id, step: "boarded_initial", event_id: event_id, recorded_at: Time.current.iso8601 }
+      params = {
+        trip_id: trip.id, step: "boarded_initial", event_id: event_id,
+        recorded_at: (trip.started_at + 1.minute).iso8601
+      }
+      server_received_at = trip.started_at + 30.minutes
 
-      post students_checkins_url, params: params, headers: checkin_sync_headers
+      travel_to server_received_at do
+        post students_checkins_url, params: params, headers: checkin_sync_headers
 
-      assert_response :success
-      assert_equal "confirmed", response.parsed_body.fetch("result")
-      assert_equal event_id, response.parsed_body.fetch("event_id")
-      recorded_at = Checkin.today_for(student: @student, vehicle: @vehicle).boarded_initial
+        assert_response :success
+        assert_equal "confirmed", response.parsed_body.fetch("result")
+        assert_equal event_id, response.parsed_body.fetch("event_id")
+        recorded_at = Checkin.today_for(student: @student, vehicle: @vehicle).boarded_initial
+        assert_equal server_received_at.to_i, recorded_at.to_i
 
-      post students_checkins_url, params: params, headers: checkin_sync_headers
+        post students_checkins_url, params: params, headers: checkin_sync_headers
 
-      assert_response :success
-      assert_equal "already_confirmed", response.parsed_body.fetch("result")
-      assert_equal recorded_at.to_i, Checkin.today_for(student: @student, vehicle: @vehicle).reload.boarded_initial.to_i
-      assert_nil Checkin.today_for(student: @student, vehicle: @vehicle).disembarked_college
+        assert_response :success
+        assert_equal "already_confirmed", response.parsed_body.fetch("result")
+        assert_equal recorded_at.to_i, Checkin.today_for(student: @student, vehicle: @vehicle).reload.boarded_initial.to_i
+        assert_nil Checkin.today_for(student: @student, vehicle: @vehicle).disembarked_college
+      end
     end
 
     test "offline sync rejects an event from a different trip" do

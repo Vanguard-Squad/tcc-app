@@ -6,24 +6,12 @@ import { submitCheckin } from "lib/checkin_queue"
 export default class extends Controller {
   submit(event) {
     event.preventDefault()
-    this.stampTime()
     this.stampEventId()
 
     submitCheckin({
       url: this.element.action,
       fields: [ ...new FormData(this.element).entries() ]
     })
-  }
-
-  stampTime() {
-    let input = this.element.querySelector("input[name=recorded_at]")
-    if (!input) {
-      input = document.createElement("input")
-      input.type = "hidden"
-      input.name = "recorded_at"
-      this.element.appendChild(input)
-    }
-    input.value = new Date().toISOString()
   }
 
   stampEventId() {
