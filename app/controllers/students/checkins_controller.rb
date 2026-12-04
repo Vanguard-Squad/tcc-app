@@ -29,7 +29,7 @@ module Students
       if checkin_sync_request?
         outcome = Checkin.transaction do
           checkin = Checkin.today_for!(student: student, vehicle: trip.vehicle)
-          recorded = checkin.record_step!(step, trip.direction, at: Checkin.recorded_time(params[:recorded_at], trip: trip))
+          recorded = checkin.record_step!(step, trip.direction, at: Time.current)
           audit("checkin.registered", trip, etapa: Checkin::STEP_LABELS.fetch(step)) if recorded == :recorded
           recorded
         end
@@ -42,7 +42,7 @@ module Students
 
       Checkin.transaction do
         checkin = Checkin.today_for!(student: student, vehicle: trip.vehicle)
-        checkin.advance!(step, trip.direction, at: Checkin.recorded_time(params[:recorded_at], trip: trip))
+        checkin.advance!(step, trip.direction, at: Time.current)
         audit("checkin.registered", trip, etapa: Checkin::STEP_LABELS.fetch(step))
       end
       trip.broadcast_state("checkin")

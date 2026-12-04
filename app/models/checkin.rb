@@ -83,14 +83,4 @@ class Checkin < ApplicationRecord
       end
     end
   end
-
-  # Horário informado pelo celular do aluno (check-in feito sem conexão e
-  # reenviado depois). Só é aceito entre o início da viagem e agora; fora
-  # disso, ou se vier inválido, vale o horário do servidor.
-  def self.recorded_time(raw, trip:)
-    time = Time.zone.iso8601(raw.to_s) rescue nil
-    return Time.current unless time && time.between?(trip.started_at, Time.current)
-
-    time
-  end
 end
