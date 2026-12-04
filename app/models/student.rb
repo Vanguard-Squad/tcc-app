@@ -18,18 +18,22 @@ class Student < ApplicationRecord
   # Viagem em andamento em algum ônibus do aluno, na direção (ida/volta) em
   # que ele está vinculado.
   def active_trip
-    Trip.active.where(vehicle_id: vehicle_students.select(:vehicle_id)).includes(:vehicle).detect do |trip|
-      vehicle_students.exists?(vehicle_id: trip.vehicle_id, is_return: trip.return_trip?)
-    end
+    Trip.active
+      .joins("INNER JOIN vehicle_students ON vehicle_students.vehicle_id = trips.vehicle_id")
+      .where(vehicle_students: { student_id: id })
+      .where("(trips.direction = 'return' AND vehicle_students.is_return = TRUE) OR (trips.direction = 'outbound' AND vehicle_students.is_return = FALSE)")
+      .includes(:vehicle)
+      .first
   end
 
   # Parada da rota mais próxima do endereço do aluno: embarque na ida,
   # desembarque na volta. Retorna nil se o aluno ou nenhuma parada da rota
   # tiver coordenadas (endereço ainda não geocodificado).
-  def nearest_stop_for(route)
+  def nearest_stop_for(route, stops: nil)
     return nil unless address&.geocoded?
 
-    geocoded_stops = route.stops.select { |stop| stop.address&.geocoded? }
+    route_stops = stops || route.stops.includes(:address).to_a
+    geocoded_stops = route_stops.select { |stop| stop.address&.geocoded? }
     return nil if geocoded_stops.empty?
 
     geocoded_stops.min_by { |stop| address.distance_to([ stop.address.latitude, stop.address.longitude ]) }

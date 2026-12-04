@@ -16,7 +16,7 @@ module Students
       return unless @route
 
       @stops = @route.stops.includes(:address).to_a
-      @stop = @student.nearest_stop_for(@route)
+      @stop = @student.nearest_stop_for(@route, stops: @stops)
       @checkin = Checkin.today_for(student: @student, vehicle: @vehicle)
       return unless @trip
 

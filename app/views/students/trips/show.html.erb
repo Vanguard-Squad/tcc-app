@@ -29,6 +29,8 @@
     <div data-controller="bus-tracker"
          data-bus-tracker-vehicle-id-value="<%= @vehicle.id %>"
          data-bus-tracker-trip-active-value="<%= @trip.present? %>"
+         data-bus-tracker-has-position-value="<%= @trip&.position_at.present? %>"
+         data-bus-tracker-position-age-value="<%= @trip&.position_at ? [ (Time.current - @trip.position_at).to_i, 0 ].max : 0 %>"
          data-bus-tracker-home-value="<%= home.to_json %>"
          data-bus-tracker-stop-value="<%= stop_place.to_json %>"
          data-bus-tracker-college-value="<%= college.to_json %>"
@@ -60,6 +62,9 @@
           <p class="trip-hero-status">Esta tela atualiza sozinha quando o motorista sair.</p>
         <% end %>
 
+        <% if @trip %>
+          <p class="field-hint" data-bus-tracker-target="positionStatus" role="status"></p>
+        <% end %>
         <p class="field-hint" data-bus-tracker-target="status">
           <% unless @stop %>Não foi possível achar seu ponto: seu endereço ou os da rota ainda não têm localização no mapa.<% end %>
         </p>
