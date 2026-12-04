@@ -55,7 +55,7 @@ docker compose run --rm --no-deps \
   web bin/rails db:test:prepare test
 ```
 
-Os testes de sistema usam Chromium e são executados no workflow de CI em [.github/workflows/ci.yml](.github/workflows/ci.yml). A imagem Compose de desenvolvimento não inclui um navegador. Consulte [docs/operations.md](docs/operations.md) para resetar a demo e iniciar a simulação de produção.
+Os testes de sistema usam Chromium e são executados no workflow de CI em [.github/workflows/ci.yml](.github/workflows/ci.yml). A imagem Compose de desenvolvimento não inclui um navegador. Consulte o [registro de validação final](docs/validation.md), a [linha de base anterior às correções](docs/baseline-validation.md) e [docs/operations.md](docs/operations.md) para os resultados, reset da demo e simulação de produção.
 
 ## Limitações conhecidas
 
