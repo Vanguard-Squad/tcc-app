@@ -38,7 +38,10 @@ class Checkin < ApplicationRecord
   end
 
   def self.today_for!(student:, vehicle:)
-    find_or_create_by!(student: student, vehicle: vehicle, date: Time.current.beginning_of_day)
+    date = Time.current.beginning_of_day
+    find_or_create_by!(student: student, vehicle: vehicle, date: date)
+  rescue ActiveRecord::RecordNotUnique
+    find_by!(student: student, vehicle: vehicle, date: date)
   end
 
   # Situação do aluno no trecho: aguardando, embarcado ou concluído, com a
@@ -57,9 +60,28 @@ class Checkin < ApplicationRecord
   end
 
   def advance!(step, direction, at: Time.current)
-    raise InvalidStep, "Etapa fora de ordem." unless step.to_s == next_step(direction)
+    result = record_step!(step, direction, at: at)
+    raise InvalidStep, "Etapa fora de ordem." if result == :already_recorded
 
-    update!(step => at, status: step.to_s == STEPS.last)
+    result
+  end
+
+  # Sincronização offline pode reenviar a mesma etapa se a resposta anterior
+  # se perdeu. O lock e o valor persistido tornam esse reenvio idempotente.
+  def record_step!(step, direction, at: Time.current)
+    step = step.to_s
+    raise InvalidStep, "Etapa fora de ordem." unless self.class.steps_for(direction).include?(step)
+
+    with_lock do
+      if self[step].present?
+        :already_recorded
+      else
+        raise InvalidStep, "Etapa fora de ordem." unless step == next_step(direction)
+
+        update!(step => at, status: step == STEPS.last)
+        :recorded
+      end
+    end
   end
 
   # Horário informado pelo celular do aluno (check-in feito sem conexão e

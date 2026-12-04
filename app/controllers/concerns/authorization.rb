@@ -11,7 +11,12 @@ module Authorization
 
       before_action(**options) do
         unless current_user && allowed_roles.include?(current_user.role)
-          redirect_to root_path, alert: "Você não tem permissão para acessar essa página."
+          rendered = render_checkin_sync_access_error(
+            result: "forbidden",
+            message: "Você não tem permissão para sincronizar check-ins.",
+            status: :forbidden
+          )
+          redirect_to root_path, alert: "Você não tem permissão para acessar essa página." unless rendered
         end
       end
     end

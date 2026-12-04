@@ -27,6 +27,14 @@ class CheckinTest < ActiveSupport::TestCase
     assert_raises(Checkin::InvalidStep) { @checkin.advance!("boarded_initial", :outbound) }
   end
 
+  test "record_step treats a retried step as already confirmed without changing its timestamp" do
+    recorded_at = 5.minutes.ago
+
+    assert_equal :recorded, @checkin.record_step!("boarded_initial", :outbound, at: recorded_at)
+    assert_equal :already_recorded, @checkin.record_step!("boarded_initial", :outbound, at: Time.current)
+    assert_equal recorded_at.to_i, @checkin.reload.boarded_initial.to_i
+  end
+
   test "return steps are independent of outbound ones and finishing marks status" do
     assert_equal "boarded_college", @checkin.next_step(:return)
 
@@ -43,6 +51,18 @@ class CheckinTest < ActiveSupport::TestCase
   test "today_for! reuses the same record during the day" do
     assert_no_difference "Checkin.count" do
       assert_equal @checkin, Checkin.today_for!(student: @student, vehicle: @vehicle)
+    end
+  end
+
+  test "the database rejects a second daily check-in for the same student and vehicle" do
+    assert_raises(ActiveRecord::RecordNotUnique) do
+      Checkin.insert_all!([ {
+        student_id: @student.id,
+        vehicle_id: @vehicle.id,
+        date: @checkin.date,
+        created_at: Time.current,
+        updated_at: Time.current
+      } ])
     end
   end
 

@@ -36,11 +36,13 @@ module Students
     end
 
     test "check-in button appears only with an active trip and walks through the outbound steps" do
-      create_trip!(vehicle: @vehicle, driver: @driver, direction: :outbound)
+      trip = create_trip!(vehicle: @vehicle, driver: @driver, direction: :outbound)
       sign_in(@student_user)
 
       get students_trip_url
       assert_select "form[action='#{students_checkins_path}'] button", text: "Embarquei no ônibus"
+      assert_select "meta[name='navway-user-id'][content='#{@student_user.id}']"
+      assert_select "form[action='#{students_checkins_path}'] input[name='trip_id'][value='#{trip.id}']"
 
       post students_checkins_url, params: { step: "boarded_initial" }
       assert_redirected_to students_trip_path
@@ -60,6 +62,50 @@ module Students
       assert_broadcasts Trip.stream_name_for(@vehicle.id), 1 do
         post students_checkins_url, params: { step: "boarded_initial" }
       end
+    end
+
+    test "offline sync confirms a matching trip and treats a repeated step as already confirmed" do
+      trip = create_trip!(vehicle: @vehicle, driver: @driver, direction: :outbound)
+      sign_in(@student_user)
+      event_id = SecureRandom.uuid
+      params = { trip_id: trip.id, step: "boarded_initial", event_id: event_id, recorded_at: Time.current.iso8601 }
+
+      post students_checkins_url, params: params, headers: checkin_sync_headers
+
+      assert_response :success
+      assert_equal "confirmed", response.parsed_body.fetch("result")
+      assert_equal event_id, response.parsed_body.fetch("event_id")
+      recorded_at = Checkin.today_for(student: @student, vehicle: @vehicle).boarded_initial
+
+      post students_checkins_url, params: params, headers: checkin_sync_headers
+
+      assert_response :success
+      assert_equal "already_confirmed", response.parsed_body.fetch("result")
+      assert_equal recorded_at.to_i, Checkin.today_for(student: @student, vehicle: @vehicle).reload.boarded_initial.to_i
+      assert_nil Checkin.today_for(student: @student, vehicle: @vehicle).disembarked_college
+    end
+
+    test "offline sync rejects an event from a different trip" do
+      trip = create_trip!(vehicle: @vehicle, driver: @driver, direction: :outbound)
+      sign_in(@student_user)
+
+      assert_no_difference "Checkin.count" do
+        post students_checkins_url,
+          params: { trip_id: trip.id + 1_000_000, step: "boarded_initial", event_id: SecureRandom.uuid },
+          headers: checkin_sync_headers
+      end
+
+      assert_response :conflict
+      assert_equal "rejected", response.parsed_body.fetch("result")
+    end
+
+    test "offline sync reports an expired session as JSON" do
+      post students_checkins_url,
+        params: { trip_id: 1, step: "boarded_initial", event_id: SecureRandom.uuid },
+        headers: checkin_sync_headers
+
+      assert_response :unauthorized
+      assert_equal "authentication_required", response.parsed_body.fetch("result")
     end
 
     test "check-in without an active trip is rejected" do
@@ -111,5 +157,10 @@ module Students
         assert_redirected_to root_path
       end
     end
+
+    private
+      def checkin_sync_headers
+        { "X-Navway-Checkin-Sync" => "true", "Accept" => "application/json" }
+      end
   end
 end
