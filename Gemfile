@@ -63,6 +63,7 @@ end
 
 group :test do
   # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
-  gem "capybara"
+  # Temporary upstream fix for Chrome 158 session resets until the release reaches RubyGems.
+  gem "capybara", github: "teamcapybara/capybara", ref: "0a1a87b"
   gem "selenium-webdriver"
 end
