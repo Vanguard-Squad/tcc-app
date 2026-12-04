@@ -1,9 +1,11 @@
 import { Controller } from "@hotwired/stimulus"
 import { submitCheckin } from "lib/checkin_queue"
 
-// Confirmações usam um identificador estável para que uma tentativa com
-// resposta perdida possa ser reenviada sem avançar a etapa seguinte.
+// Check-ins manuais usam um identificador estável para que uma resposta perdida
+// possa ser reenviada sem avançar a etapa seguinte.
 export default class extends Controller {
+  static values = { onlineOnly: Boolean }
+
   submit(event) {
     event.preventDefault()
     this.stampTime()
@@ -11,7 +13,8 @@ export default class extends Controller {
 
     submitCheckin({
       url: this.element.action,
-      fields: [ ...new FormData(this.element).entries() ]
+      fields: [ ...new FormData(this.element).entries() ],
+      onlineOnly: this.onlineOnlyValue
     })
   }
 

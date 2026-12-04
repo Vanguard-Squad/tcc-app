@@ -37,21 +37,27 @@ module Students
       get students_qr_checkin_url(token: token)
       assert_response :success
       assert_select "button", text: "Embarquei no ônibus"
+      assert_select "form[data-offline-checkin-online-only-value='true']"
       assert_select "form[action='#{students_qr_checkin_path}'] input[name='trip_id'][value='#{@trip.id}']"
       assert_select "form[action='#{students_qr_checkin_path}'] input[name='step'][value='boarded_initial']"
 
       assert_broadcasts Trip.stream_name_for(@vehicle.id), 1 do
-        post students_qr_checkin_url, params: { token: token }
+        post students_qr_checkin_url, params: { token: token, step: "boarded_initial" }
       end
       assert_redirected_to students_trip_path
       assert_not_nil Checkin.today_for(student: @student, vehicle: @vehicle).boarded_initial
       assert Log.exists?(action: "checkin.qr_registered", user: @student_user, auditable: @trip)
 
-      post students_qr_checkin_url, params: { token: token }
+      post students_qr_checkin_url, params: { token: token, step: "boarded_initial" }
+      assert_redirected_to students_trip_path
+      assert_equal "Esta etapa já estava registrada.", flash[:notice]
+      assert_nil Checkin.today_for(student: @student, vehicle: @vehicle).disembarked_college
+
+      post students_qr_checkin_url, params: { token: token, step: "disembarked_college" }
       assert_not_nil Checkin.today_for(student: @student, vehicle: @vehicle).disembarked_college
     end
 
-    test "offline QR sync retries the same step without advancing the next one" do
+    test "offline QR sync requests are rejected without recording a check-in" do
       token = @trip.qr_checkin_token
       sign_in(@student_user)
       event_id = SecureRandom.uuid
@@ -60,16 +66,11 @@ module Students
 
       post students_qr_checkin_url, params: params, headers: headers
 
-      assert_response :success
-      assert_equal "confirmed", response.parsed_body.fetch("result")
-
-      post students_qr_checkin_url, params: params, headers: headers
-
-      assert_response :success
-      assert_equal "already_confirmed", response.parsed_body.fetch("result")
-      checkin = Checkin.today_for(student: @student, vehicle: @vehicle)
-      assert_not_nil checkin.boarded_initial
-      assert_nil checkin.disembarked_college
+      assert_response :unprocessable_entity
+      assert_equal "rejected", response.parsed_body.fetch("result")
+      assert_equal event_id, response.parsed_body.fetch("event_id")
+      assert_match "conexão ativa", response.parsed_body.fetch("message")
+      assert_nil Checkin.today_for(student: @student, vehicle: @vehicle)
     end
 
     test "expired or tampered codes are rejected" do
