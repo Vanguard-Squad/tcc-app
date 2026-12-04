@@ -62,7 +62,7 @@ Os testes de sistema usam Chromium e são executados no workflow de CI em [.gith
 - Geocodificação de novos endereços, tiles do mapa e cálculo de rota dependem de serviços externos (Nominatim/OpenStreetMap e OSRM). A disponibilidade e os limites desses serviços não são controlados pela aplicação.
 - A posição depende da permissão de localização e do sinal GPS do dispositivo. Para acesso fora de `localhost`, o navegador exige origem segura, normalmente HTTPS.
 - Quando OSRM não responde, o mapa indica que usa uma aproximação em linha reta; essa linha não representa uma rota rodoviária calculada.
-- O QR code só funciona online. O check-in manual pode aguardar sincronização no navegador, mas a confirmação ocorre no servidor.
+- O QR code só funciona online. O check-in manual offline fica na fila da conta por até 7 dias; para sincronizar, a mesma viagem ainda precisa estar ativa. Depois que a viagem termina, o servidor rejeita o evento e a interface avisa o aluno. O horário informado pelo aparelho não comprova presença.
 - A conferência do contrato é humana; validação de PDF não comprova a autenticidade da assinatura. A aplicação não verifica assinatura gov.br automaticamente.
 - `compose.production.yml` é uma simulação técnica isolada, não um deploy pronto para clientes. Domínio, TLS, política de backup e restauração, observabilidade, resposta a incidentes, retenção e demais requisitos operacionais e de privacidade precisam ser definidos antes de uso real.
 
