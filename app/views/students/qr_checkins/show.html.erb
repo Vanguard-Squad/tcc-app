@@ -14,7 +14,7 @@
     </div>
 
     <div class="trip-hero-actions">
-      <%= button_to Checkin::STEP_LABELS.fetch(@step), students_qr_checkin_path, params: { token: params[:token], trip_id: @trip.id, step: @step }, class: "btn btn-go btn-large btn-block", form_class: "inline-form full-width-form", form: { data: { controller: "offline-checkin", action: "submit->offline-checkin#submit" } } %>
+      <%= button_to Checkin::STEP_LABELS.fetch(@step), students_qr_checkin_path, params: { token: params[:token], trip_id: @trip.id, step: @step }, class: "btn btn-go btn-large btn-block", form_class: "inline-form full-width-form", form: { data: { controller: "offline-checkin", offline_checkin_online_only_value: true, action: "submit->offline-checkin#submit" } } %>
       <%= link_to "Cancelar", students_trip_path, class: "btn btn-secondary btn-large btn-block" %>
     </div>
   </section>
