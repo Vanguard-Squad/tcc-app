@@ -48,7 +48,7 @@ module Authentication
     def require_authentication
       return if current_user
 
-      session[:return_to] = request.fullpath if request.get?
+      session[:return_to] = request.fullpath if request.get? || request.head?
       # Abrir a página inicial deslogado (ex.: ao iniciar o app) não é erro; só avisa
       # quando a pessoa tentou entrar numa página interna.
       redirect_to login_path, alert: (request.path == root_path ? nil : "Faça login para continuar.")
