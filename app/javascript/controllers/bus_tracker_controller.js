@@ -11,16 +11,20 @@ import {
 const COLLEGE_ETA_REFRESH_MS = 15000
 const ARRIVED_METERS = 60
 const FALLBACK_SPEED_MS = 8 // ~30 km/h, usado só antes da primeira resposta do OSRM
+const POSITION_STALE_AFTER_MS = 2 * 60 * 1000
+const POSITION_STATUS_REFRESH_MS = 15000
 
 // Mapa do aluno: a rota do ônibus de parada em parada, casa, faculdade, o
 // ônibus em tempo real (Action Cable) e, se o aluno quiser, onde ele mesmo
 // está. Mostra quanto falta para o ônibus chegar ao ponto do aluno (ou à
 // faculdade) e quantas paradas faltam antes dele.
 export default class extends Controller {
-  static targets = [ "map", "eta", "status", "mine" ]
+  static targets = [ "map", "eta", "status", "mine", "positionStatus" ]
   static values = {
     vehicleId: Number,
     tripActive: Boolean,
+    hasPosition: Boolean,
+    positionAge: Number,
     home: Object,
     stop: Object,
     college: Object,
@@ -32,6 +36,13 @@ export default class extends Controller {
   }
 
   async connect() {
+    if (this.tripActiveValue) {
+      this.positionAge = this.positionAgeValue
+      this.positionAgeStartedAt = performance.now()
+      this.updatePositionStatus()
+      this.positionStatusTimer = setInterval(() => this.updatePositionStatus(), POSITION_STATUS_REFRESH_MS)
+    }
+
     this.map = createMap(this.mapTarget)
     this.mapStatus = addStatusControl(this.map)
 
@@ -78,6 +89,7 @@ export default class extends Controller {
   }
 
   disconnect() {
+    clearInterval(this.positionStatusTimer)
     this.subscription?.unsubscribe()
     this.consumer?.disconnect()
     this.me?.stop()
@@ -91,8 +103,31 @@ export default class extends Controller {
     if (data.event === "started" || data.event === "finished") {
       Turbo.visit(window.location.href, { action: "replace" })
     } else if (data.event === "position" && this.tripActiveValue && this.isPlace(data)) {
+      this.hasPositionValue = true
+      this.positionAge = 0
+      this.positionAgeStartedAt = performance.now()
+      this.updatePositionStatus()
       this.moveBus(data)
     }
+  }
+
+  updatePositionStatus() {
+    if (!this.hasPositionStatusTarget) return
+
+    if (!this.hasPositionValue) {
+      this.positionStatusTarget.textContent = "O motorista ainda não enviou uma localização. O mapa não tem uma posição atual do ônibus."
+      return
+    }
+
+    const elapsed = performance.now() - this.positionAgeStartedAt
+    const ageSeconds = this.positionAge + elapsed / 1000
+    const minutes = Math.floor(ageSeconds / 60)
+    const age = minutes === 0 ? "agora" : `há ${minutes} ${minutes === 1 ? "minuto" : "minutos"}`
+    const stale = ageSeconds >= POSITION_STALE_AFTER_MS / 1000
+
+    this.positionStatusTarget.textContent = stale
+      ? `GPS sem atualização ${age}. O mapa pode estar desatualizado.`
+      : `Localização do ônibus atualizada ${age}.`
   }
 
   isPlace(place) {

@@ -317,7 +317,12 @@ export class RouteProgress {
 
   // Distância e tempo total do percurso, de acordo com o OSRM.
   summary() {
-    return { stops: this.stops.length, distance: this.total, duration: this.road?.duration ?? this.total * FALLBACK_PACE }
+    return {
+      stops: this.stops.length,
+      distance: this.total,
+      duration: this.road?.duration ?? this.total * FALLBACK_PACE,
+      estimated: this.stops.length > 1 && !this.road
+    }
   }
 
   measure() {
@@ -619,5 +624,12 @@ export function renderProgress(root, info) {
 export function renderSummary(root, summary) {
   root.querySelectorAll('[data-progress="route-summary"]').forEach((el) => {
     el.textContent = `${summary.stops} paradas · ${formatDistance(summary.distance)} · ~${formatDuration(summary.duration)}`
+  })
+
+  root.querySelectorAll('[data-progress="route-warning"]').forEach((el) => {
+    el.hidden = !summary.estimated
+    el.textContent = summary.estimated
+      ? "Serviço de rotas indisponível. A linha e o tempo são estimativas em linha reta."
+      : ""
   })
 }

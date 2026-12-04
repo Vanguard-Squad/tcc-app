@@ -96,6 +96,40 @@ class CriticalWorkflowsTest < ApplicationSystemTestCase
     assert Checkin.today_for(student: student_user.student, vehicle: vehicle).boarded_initial
   end
 
+  test "a student sees when the bus GPS position is stale" do
+    _owner, company = create_company_with_owner!
+    vehicle = create_vehicle!(company: company)
+    vehicle.update!(route: create_route!(company: company))
+    driver = create_driver!(company: company).driver
+    student_user = create_student!(company: company)
+    create_vehicle_student!(vehicle: vehicle, student: student_user.student)
+    trip = create_trip!(vehicle: vehicle, driver: driver)
+    trip.update_columns(latitude: -23.55, longitude: -46.65, position_at: 10.minutes.ago)
+
+    sign_in_as(student_user)
+    visit students_trip_path
+
+    assert_text "GPS sem atualização há 10 minutos. O mapa pode estar desatualizado."
+  end
+
+  test "a driver sees when the route service is unavailable" do
+    _owner, company = create_company_with_owner!
+    route = create_route!(company: company)
+    stops = 2.times.map { |index| create_stop!(route: route, step: index + 1) }
+    stops.each_with_index { |stop, index| stop.address.update!(latitude: -23.55 + index * 0.01, longitude: -46.65) }
+    vehicle = create_vehicle!(company: company)
+    vehicle.update!(route: route)
+    driver = create_driver!(company: company)
+    create_vehicle_driver!(driver: driver.driver, vehicle: vehicle)
+    sign_in_as(driver)
+    page.driver.browser.execute_cdp("Network.enable")
+    page.driver.browser.execute_cdp("Network.setBlockedURLs", urls: [ "https://router.project-osrm.org/*" ])
+
+    visit drivers_route_path
+
+    assert_text "Serviço de rotas indisponível. A linha e o tempo são estimativas em linha reta."
+  end
+
   test "a manual check-in saved offline syncs when the student reopens the app online" do
     _owner, company = create_company_with_owner!
     college = create_college!(company: company)

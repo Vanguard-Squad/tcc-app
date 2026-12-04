@@ -18,6 +18,22 @@ class StudentTest < ActiveSupport::TestCase
     assert_includes duplicate.errors[:cpf], "já está em uso"
   end
 
+  test "active_trip requires the assignment direction to match the trip" do
+    _owner, company = create_company_with_owner!
+    student = create_student!(company: company).student
+    vehicle = create_vehicle!(company: company)
+    driver = create_driver!(company: company).driver
+    create_vehicle_student!(vehicle: vehicle, student: student, is_return: true)
+
+    outbound_trip = create_trip!(vehicle: vehicle, driver: driver, direction: :outbound)
+    assert_nil student.active_trip
+
+    outbound_trip.update!(status: :finished, finished_at: Time.current)
+    return_trip = create_trip!(vehicle: vehicle, driver: driver, direction: :return_trip)
+
+    assert_equal return_trip, student.active_trip
+  end
+
   test "builds and saves a nested address" do
     _owner, company = create_company_with_owner!
     college = create_college!(company: company)

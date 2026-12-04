@@ -39,13 +39,23 @@ class RoutePassengerGrouping
       students = @vehicle.students
                           .merge(VehicleStudent.where(is_return: is_return))
                           .includes(:address, :college, :user)
+      route_stops = route_stops_for_grouping
 
-      entries = students.map { |student| Entry.new(student: student, stop: student.nearest_stop_for(@route)) }
+      entries = students.map { |student| Entry.new(student: student, stop: student.nearest_stop_for(@route, stops: route_stops)) }
       matched, unmatched = entries.partition(&:stop)
 
       {
         grouped: matched.group_by(&:stop).sort_by { |stop, _| stop.step },
         unmatched: unmatched.map(&:student)
       }
+    end
+
+    def route_stops_for_grouping
+      association = @route.association(:stops)
+      if association.loaded? && association.target.all? { |stop| stop.association(:address).loaded? }
+        association.target
+      else
+        @route.stops.includes(:address).to_a
+      end
     end
 end

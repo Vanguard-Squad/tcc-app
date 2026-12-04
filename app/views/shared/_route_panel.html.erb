@@ -10,12 +10,14 @@
       <span class="route-panel-meta" data-progress="next-meta"></span>
       <div class="progress" role="presentation"><div class="progress-bar" data-progress="bar"></div></div>
       <span class="route-panel-meta" data-progress="summary"><%= pluralize(stops.size, "parada", "paradas") %></span>
+      <span class="route-panel-warning" data-progress="route-warning" hidden></span>
       <% if local_assigns[:mine] %>
         <span class="route-panel-mine" data-bus-tracker-target="mine"></span>
       <% end %>
     <% else %>
       <span class="route-panel-kicker">Percurso</span>
       <strong class="route-panel-next" data-progress="route-summary"><%= pluralize(stops.size, "parada", "paradas") %></strong>
+      <span class="route-panel-warning" data-progress="route-warning" hidden></span>
     <% end %>
   </div>
 

@@ -96,6 +96,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+.route-panel-warning {
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
 .route-panel-mine:not(:empty) {
   margin-top: 0.35rem;
   padding: 0.5rem 0.7rem;

@@ -13,14 +13,14 @@ module Dashboards
 
     def live_trips
       @live_trips ||= Trip.active.where(vehicle: company.vehicles)
-        .includes(vehicle: :route, driver: :user).order(:started_at).map do |trip|
+        .includes(vehicle: { route: { stops: :address } }, driver: :user).order(:started_at).map do |trip|
           boarded, total = trip.vehicle.route ? RoutePassengerGrouping.new(route: trip.vehicle.route, vehicle: trip.vehicle).boarding_counts(trip.direction) : [ 0, 0 ]
           LiveTrip.new(trip: trip, boarded: boarded, total: total)
         end
     end
 
     def active_vehicles_count
-      vehicles.count(&:is_active?)
+      @active_vehicles_count ||= company.vehicles.where(is_active: true).count
     end
 
     def checkins_today
@@ -32,7 +32,7 @@ module Dashboards
     end
 
     def students_count
-      students.size
+      @students_count ||= active_students_count
     end
 
     # Último registro de cada check-in de hoje, do mais recente para o mais antigo.
@@ -44,29 +44,24 @@ module Dashboards
     end
 
     def alerts
-      routes = company.routes.includes(:stops, :vehicles).to_a
-      active = vehicles.select(&:is_active?)
+      active_vehicles = company.vehicles.where(is_active: true)
+      active_students = Student.joins(:user).where(users: { company_id: company.id, is_active: true })
 
       [
-        Alert.new(count: active.count { |vehicle| vehicle.route_id.nil? }, message: "ônibus ativo(s) sem rota", path: :vehicles_path, issue: "sem-rota"),
-        Alert.new(count: active.count { |vehicle| vehicle.vehicle_drivers.empty? }, message: "ônibus sem motorista na escala", path: :vehicles_path, issue: "sem-motorista"),
-        Alert.new(count: students.count { |student| student.vehicle_students.empty? }, message: "aluno(s) sem ônibus", path: :members_path, issue: "sem-onibus"),
-        Alert.new(count: students.count { |student| !student.address&.geocoded? }, message: "aluno(s) com endereço sem localização no mapa", path: :members_path, issue: "sem-localizacao"),
+        Alert.new(count: active_vehicles.where(route_id: nil).count, message: "ônibus ativo(s) sem rota", path: :vehicles_path, issue: "sem-rota"),
+        Alert.new(count: active_vehicles.left_outer_joins(:vehicle_drivers).where(vehicle_drivers: { id: nil }).count, message: "ônibus sem motorista na escala", path: :vehicles_path, issue: "sem-motorista"),
+        Alert.new(count: active_students.left_outer_joins(:vehicle_students).where(vehicle_students: { id: nil }).count, message: "aluno(s) sem ônibus", path: :members_path, issue: "sem-onibus"),
+        Alert.new(count: active_students.left_outer_joins(:address).where("addresses.latitude IS NULL OR addresses.longitude IS NULL").count, message: "aluno(s) com endereço sem localização no mapa", path: :members_path, issue: "sem-localizacao"),
         Alert.new(count: company.contract_template.attached? ? 0 : 1, message: "modelo de contrato não anexado", path: :contracts_path, issue: nil),
         Alert.new(count: Contract.for_company(company).under_review.count, message: "contrato(s) aguardando análise", path: :contracts_path, issue: nil),
-        Alert.new(count: routes.count { |route| route.stops.empty? }, message: "rota(s) sem paradas", path: :routes_path, issue: "sem-paradas"),
-        Alert.new(count: routes.count { |route| route.vehicles.empty? }, message: "rota(s) sem ônibus", path: :routes_path, issue: "sem-onibus")
+        Alert.new(count: company.routes.left_outer_joins(:stops).where(stops: { id: nil }).count, message: "rota(s) sem paradas", path: :routes_path, issue: "sem-paradas"),
+        Alert.new(count: company.routes.left_outer_joins(:vehicles).where(vehicles: { id: nil }).count, message: "rota(s) sem ônibus", path: :routes_path, issue: "sem-onibus")
       ].select { |alert| alert.count.positive? }
     end
 
     private
-      def vehicles
-        @vehicles ||= company.vehicles.includes(:vehicle_drivers).to_a
-      end
-
-      def students
-        @students ||= Student.joins(:user).where(users: { company_id: company.id, is_active: true })
-          .includes(:address, :vehicle_students).to_a
+      def active_students_count
+        Student.joins(:user).where(users: { company_id: company.id, is_active: true }).count
       end
   end
 end
