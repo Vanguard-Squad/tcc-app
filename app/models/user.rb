@@ -25,6 +25,8 @@ class User < ApplicationRecord
   }, allow_nil: true
   validates :role, presence: true
 
+  after_update_commit :disconnect_trip_tracking_connections, if: :trip_tracking_authorization_changed?
+
   # Papéis que este usuário pode editar e desativar dentro da empresa.
   def manageable_roles
     case role
@@ -41,4 +43,20 @@ class User < ApplicationRecord
   def registration_complete?
     company_id.present?
   end
+
+  def eligible_for_trip_tracking?
+    return false unless is_active? && registration_complete? && !must_change_password?
+    return true unless student?
+
+    student&.contract_approved? || false
+  end
+
+  private
+    def trip_tracking_authorization_changed?
+      saved_change_to_is_active? || saved_change_to_company_id? || saved_change_to_role? || saved_change_to_must_change_password?
+    end
+
+    def disconnect_trip_tracking_connections
+      ApplicationCable::Connection.disconnect_user(self)
+    end
 end
