@@ -33,6 +33,7 @@ Configure fora do repositório:
 - `RAILS_MASTER_KEY`: chave que corresponde às credenciais criptografadas do ambiente. Em deploy real, configure a chave correspondente; na simulação isolada ela pode ficar vazia se a aplicação usar somente `SECRET_KEY_BASE`.
 - `SECRET_KEY_BASE`: chave aleatória para a simulação local de produção.
 - `APP_PORT`: porta local opcional, padrão `3000`.
+- `ASSUME_SSL` e `FORCE_SSL`: a simulação local usa `false` por padrão porque publica HTTP diretamente. Em deploy atrás de um proxy que termina TLS, defina ambas como `true`; a aplicação então confia no protocolo HTTPS encaminhado pelo proxy e força HTTPS, HSTS e cookies seguros.
 
 Suba a simulação com um arquivo de ambiente que não seja versionado:
 
@@ -43,4 +44,4 @@ docker compose -f compose.production.yml ps
 
 O `database.yml` de produção exige quatro URLs PostgreSQL distintas: `DATABASE_URL`, `CACHE_DATABASE_URL`, `QUEUE_DATABASE_URL` e `CABLE_DATABASE_URL`. Este Compose deriva todas do mesmo serviço PostgreSQL, mas usa bancos separados. Em outro provedor, crie os quatro bancos e configure as URLs como segredos; o usuário precisa poder conectar e preparar os schemas. Os dumps são `db/schema.rb`, `db/cache_schema.rb`, `db/queue_schema.rb` e `db/cable_schema.rb`.
 
-O adapter de cache usa `cache`, Solid Queue usa `queue` e Solid Cable usa `cable`. Não execute `db:seed` em produção: o próprio arquivo de seeds aborta nesse ambiente. O Compose de produção é somente uma simulação isolada; configure domínio, TLS, armazenamento durável de produção e credenciais reais antes de qualquer deploy.
+O adapter de cache usa `cache`, Solid Queue usa `queue` e Solid Cable usa `cable`. Não execute `db:seed` em produção: o próprio arquivo de seeds aborta nesse ambiente. O Compose de produção é somente uma simulação isolada. Para validar HTTPS localmente, configure um proxy TLS antes da aplicação; não defina `ASSUME_SSL=true` ao acessar diretamente por HTTP. Antes de qualquer deploy, configure domínio, TLS no proxy, armazenamento durável de produção e credenciais reais. A configuração Rails mantém `FORCE_SSL` habilitado por padrão fora deste Compose de simulação.
