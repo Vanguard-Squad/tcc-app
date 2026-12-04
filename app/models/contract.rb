@@ -8,6 +8,9 @@ class Contract < ApplicationRecord
 
   enum :status, { pending: "pending", under_review: "under_review", approved: "approved", rejected: "rejected" }
 
+  after_update_commit :disconnect_student_trip_tracking_connections_after_update, if: :saved_change_to_status?
+  after_destroy_commit :disconnect_student_trip_tracking_connections_after_destroy
+
   STATUS_LABELS = {
     "pending" => "Aguardando assinatura", "under_review" => "Em análise",
     "approved" => "Aprovado", "rejected" => "Recusado"
@@ -39,4 +42,17 @@ class Contract < ApplicationRecord
   def reject!(reviewer, reason)
     update!(status: :rejected, reviewed_at: Time.current, reviewed_by: reviewer, rejection_reason: reason)
   end
+
+  private
+    def disconnect_student_trip_tracking_connections_after_update
+      disconnect_student_trip_tracking_connections
+    end
+
+    def disconnect_student_trip_tracking_connections_after_destroy
+      disconnect_student_trip_tracking_connections
+    end
+
+    def disconnect_student_trip_tracking_connections
+      ApplicationCable::Connection.disconnect_user(student.user) if student&.user
+    end
 end
