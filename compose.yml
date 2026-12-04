@@ -10,11 +10,14 @@ services:
       - bundle:/usr/local/bundle
     ports:
       - "${APP_PORT:-3000}:3000"
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     environment:
       RAILS_ENV: development
+      HOME: /tmp
       DATABASE_URL: postgresql://tcc:tcc_dev_password@db:5432/tcc_app_development
     depends_on:
-      - db
+      db:
+        condition: service_healthy
 
   db:
     image: postgres:17
@@ -26,6 +29,11 @@ services:
       POSTGRES_PASSWORD: tcc_dev_password
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tcc -d tcc_app_development"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
 volumes:
   postgres_data:

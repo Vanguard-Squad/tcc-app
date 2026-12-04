@@ -5,6 +5,9 @@
 #
 # Para começar do zero: bin/rails db:reset
 
+require_relative "../lib/demo_seed_guard"
+DemoSeedGuard.ensure_non_production!
+
 original_geocoder_lookup = Geocoder.config.lookup
 
 begin
