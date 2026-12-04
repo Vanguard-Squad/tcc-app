@@ -4,13 +4,13 @@ O esquema principal está em `db/schema.rb`. O diagrama abaixo resume as relaç�
 
 ```mermaid
 erDiagram
-  COMPANY ||--o{ USER : "vincula"
-  USER ||--o{ COMPANY : "administra"
-  COMPANY ||--o{ ADDRESS : "organiza"
-  ADDRESS ||--o{ COLLEGE : "localiza"
-  ADDRESS ||--o{ STUDENT : "residencia"
-  USER ||--o{ STUDENT : "perfil"
-  USER ||--o{ DRIVER : "perfil"
+  COMPANY o|--o{ USER : "vincula"
+  USER ||--o| COMPANY : "administra"
+  COMPANY o|--o{ ADDRESS : "organiza"
+  ADDRESS ||--o| COLLEGE : "localiza"
+  ADDRESS ||--o| STUDENT : "residencia"
+  USER ||--o| STUDENT : "perfil"
+  USER ||--o| DRIVER : "perfil"
   COLLEGE ||--o{ STUDENT : "matricula"
   STUDENT ||--o| CONTRACT : "assina"
   USER o|--o{ CONTRACT : "revisa"
