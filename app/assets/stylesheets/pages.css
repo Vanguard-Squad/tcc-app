@@ -738,15 +738,28 @@
   display: block;
   width: 64px;
   height: 6px;
+  flex: 0 0 64px;
+  padding: 0;
+  border: 0;
   border-radius: 999px;
   background: var(--rule-soft);
   overflow: hidden;
+  appearance: none;
 }
 
-.occupancy-bar span {
-  display: block;
-  height: 100%;
+.occupancy-bar::-webkit-progress-bar {
+  border-radius: 999px;
+  background: var(--rule-soft);
+}
+
+.occupancy-bar::-webkit-progress-value {
+  border-radius: 999px;
   background: var(--line-blue);
+}
+
+.occupancy-bar::-moz-progress-bar {
+  background: var(--line-blue);
+  border-radius: 999px;
 }
 
 .route-cards {
