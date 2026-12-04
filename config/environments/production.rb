@@ -3,6 +3,10 @@ require "active_support/core_ext/integer/time"
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
 
+  required_database_urls = %w[DATABASE_URL CACHE_DATABASE_URL QUEUE_DATABASE_URL CABLE_DATABASE_URL]
+  missing_database_urls = required_database_urls.reject { |name| ENV[name].present? }
+  raise "Missing production database URLs: #{missing_database_urls.join(', ')}" if missing_database_urls.any?
+
   # Code is not reloaded between requests.
   config.enable_reloading = false
 

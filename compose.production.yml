@@ -1,0 +1,62 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: tcc_app_production
+      POSTGRES_USER: navway
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD}
+    volumes:
+      - production_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U navway -d tcc_app_production"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        BUNDLE_WITHOUT: development:test
+    environment: &app_environment
+      RAILS_ENV: production
+      RAILS_MASTER_KEY: ${RAILS_MASTER_KEY:-}
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:?Defina SECRET_KEY_BASE}
+      RAILS_SERVE_STATIC_FILES: "true"
+      ASSUME_SSL: ${ASSUME_SSL:-false}
+      FORCE_SSL: ${FORCE_SSL:-false}
+      RAILS_MAX_THREADS: 3
+      DATABASE_URL: postgresql://navway:${DB_PASSWORD}@db:5432/tcc_app_production
+      CACHE_DATABASE_URL: postgresql://navway:${DB_PASSWORD}@db:5432/tcc_app_production_cache
+      QUEUE_DATABASE_URL: postgresql://navway:${DB_PASSWORD}@db:5432/tcc_app_production_queue
+      CABLE_DATABASE_URL: postgresql://navway:${DB_PASSWORD}@db:5432/tcc_app_production_cable
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    volumes:
+      - production_storage:/app/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  jobs:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        BUNDLE_WITHOUT: development:test
+    command: ["bin/jobs"]
+    environment: *app_environment
+    volumes:
+      - production_storage:/app/storage
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+
+volumes:
+  production_postgres_data:
+  production_storage:

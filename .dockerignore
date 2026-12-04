@@ -3,6 +3,7 @@
 # Ignore git directory.
 /.git/
 /.gitignore
+/NAVWAY_IMPROVEMENT_PLAN.md
 
 # Ignore bundler config.
 /.bundle
