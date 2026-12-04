@@ -1,46 +1,38 @@
 import { Controller } from "@hotwired/stimulus"
-import { enqueue, flush } from "lib/checkin_queue"
+import { submitCheckin } from "lib/checkin_queue"
 
-// Formulário de check-in do aluno. Com conexão, o envio segue normal pelo
-// Turbo. Sem conexão (ou se a requisição cair no meio), o pedido é guardado
-// no aparelho, com o horário do clique, e reenviado automaticamente.
+// Confirmações usam um identificador estável para que uma tentativa com
+// resposta perdida possa ser reenviada sem avançar a etapa seguinte.
 export default class extends Controller {
   submit(event) {
-    this.stampTime()
+    event.preventDefault()
+    this.stampEventId()
 
-    if (!navigator.onLine) {
-      event.preventDefault()
-      this.queue()
-    }
+    submitCheckin({
+      url: this.element.action,
+      fields: [ ...new FormData(this.element).entries() ]
+    })
   }
 
-  // turbo:fetch-request-error: a requisição não chegou ao servidor.
-  failed() {
-    this.queue()
-  }
-
-  stampTime() {
-    let input = this.element.querySelector("input[name=recorded_at]")
+  stampEventId() {
+    let input = this.element.querySelector("input[name=event_id]")
     if (!input) {
       input = document.createElement("input")
       input.type = "hidden"
-      input.name = "recorded_at"
+      input.name = "event_id"
       this.element.appendChild(input)
     }
-    input.value = new Date().toISOString()
+
+    if (!input.value) input.value = this.uuid()
   }
 
-  queue() {
-    enqueue({ url: this.element.action, fields: [ ...new FormData(this.element).entries() ] })
+  uuid() {
+    if (crypto.randomUUID) return crypto.randomUUID()
 
-    const button = this.element.querySelector("button, input[type=submit]")
-    if (button) {
-      button.disabled = true
-      const label = "Sem conexão: será enviado automaticamente"
-      if (button.tagName === "BUTTON") button.textContent = label
-      else button.value = label
-    }
-
-    flush()
+    const bytes = crypto.getRandomValues(new Uint8Array(16))
+    bytes[6] = (bytes[6] & 0x0f) | 0x40
+    bytes[8] = (bytes[8] & 0x3f) | 0x80
+    const hex = [ ...bytes ].map(byte => byte.toString(16).padStart(2, "0")).join("")
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
   }
 }

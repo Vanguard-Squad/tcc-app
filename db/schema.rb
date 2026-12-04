@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_03_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_162000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -82,6 +82,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_03_140000) do
     t.bigint "vehicle_id", null: false
     t.index ["student_id"], name: "index_checkins_on_student_id"
     t.index ["vehicle_id"], name: "index_checkins_on_vehicle_id"
+    t.index ["student_id", "vehicle_id", "date"], name: "index_checkins_on_student_vehicle_date", unique: true, where: "(date IS NOT NULL)"
   end
 
   create_table "colleges", force: :cascade do |t|

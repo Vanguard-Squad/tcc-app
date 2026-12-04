@@ -45,8 +45,21 @@ module Authentication
       current_user.present?
     end
 
+    def render_checkin_sync_access_error(result:, message:, status:)
+      return false unless request.headers["X-Navway-Checkin-Sync"] == "true"
+
+      render json: { result: result, message: message }, status: status
+      true
+    end
+
     def require_authentication
       return if current_user
+
+      return if render_checkin_sync_access_error(
+        result: "authentication_required",
+        message: "Sua sessão expirou. Entre novamente para sincronizar o check-in.",
+        status: :unauthorized
+      )
 
       session[:return_to] = request.fullpath if request.get? || request.head?
       # Abrir a página inicial deslogado (ex.: ao iniciar o app) não é erro; só avisa
@@ -58,18 +71,38 @@ module Authentication
       return unless current_user
       return if current_user.registration_complete?
 
+      return if render_checkin_sync_access_error(
+        result: "forbidden",
+        message: "Finalize o cadastro antes de sincronizar check-ins.",
+        status: :forbidden
+      )
+
       redirect_to new_registration_company_path, alert: "Finalize o cadastro da sua empresa para continuar."
     end
 
     # Senha criada pela secretaria é provisória: o aluno troca no primeiro acesso.
     def require_password_change
-      redirect_to edit_password_path if current_user&.must_change_password?
+      if current_user&.must_change_password?
+        return if render_checkin_sync_access_error(
+          result: "forbidden",
+          message: "Altere sua senha antes de sincronizar check-ins.",
+          status: :forbidden
+        )
+
+        redirect_to edit_password_path
+      end
     end
 
     # Aluno só usa o sistema depois que a secretaria aprova o contrato assinado.
     def require_approved_contract
       return unless current_user&.student? && current_user.student
       return if current_user.student.contract_approved?
+
+      return if render_checkin_sync_access_error(
+        result: "forbidden",
+        message: "O contrato precisa estar aprovado para sincronizar check-ins.",
+        status: :forbidden
+      )
 
       redirect_to students_contract_path
     end

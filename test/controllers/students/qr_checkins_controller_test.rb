@@ -37,6 +37,8 @@ module Students
       get students_qr_checkin_url(token: token)
       assert_response :success
       assert_select "button", text: "Embarquei no ônibus"
+      assert_select "form[action='#{students_qr_checkin_path}'] input[name='trip_id'][value='#{@trip.id}']"
+      assert_select "form[action='#{students_qr_checkin_path}'] input[name='step'][value='boarded_initial']"
 
       assert_broadcasts Trip.stream_name_for(@vehicle.id), 1 do
         post students_qr_checkin_url, params: { token: token }
@@ -47,6 +49,45 @@ module Students
 
       post students_qr_checkin_url, params: { token: token }
       assert_not_nil Checkin.today_for(student: @student, vehicle: @vehicle).disembarked_college
+    end
+
+    test "QR check-in records server receipt time instead of the device timestamp" do
+      token = @trip.qr_checkin_token
+      sign_in(@student_user)
+      server_received_at = @trip.started_at + 90.seconds
+
+      travel_to server_received_at do
+        post students_qr_checkin_url, params: {
+          token: token,
+          step: "boarded_initial",
+          recorded_at: (@trip.started_at + 30.seconds).iso8601
+        }
+
+        assert_redirected_to students_trip_path
+        assert_equal server_received_at.to_i,
+          Checkin.today_for(student: @student, vehicle: @vehicle).reload.boarded_initial.to_i
+      end
+    end
+
+    test "offline QR sync retries the same step without advancing the next one" do
+      token = @trip.qr_checkin_token
+      sign_in(@student_user)
+      event_id = SecureRandom.uuid
+      params = { token: token, trip_id: @trip.id, step: "boarded_initial", event_id: event_id, recorded_at: Time.current.iso8601 }
+      headers = { "X-Navway-Checkin-Sync" => "true", "Accept" => "application/json" }
+
+      post students_qr_checkin_url, params: params, headers: headers
+
+      assert_response :success
+      assert_equal "confirmed", response.parsed_body.fetch("result")
+
+      post students_qr_checkin_url, params: params, headers: headers
+
+      assert_response :success
+      assert_equal "already_confirmed", response.parsed_body.fetch("result")
+      checkin = Checkin.today_for(student: @student, vehicle: @vehicle)
+      assert_not_nil checkin.boarded_initial
+      assert_nil checkin.disembarked_college
     end
 
     test "expired or tampered codes are rejected" do
