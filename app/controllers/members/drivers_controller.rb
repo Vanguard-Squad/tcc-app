@@ -17,8 +17,16 @@ module Members
       @user.is_active = true
       @user.company = current_company
 
-      if @user.save
-        audit("member.created", @user)
+      saved = User.transaction do
+        if @user.save
+          audit("member.created", @user)
+          true
+        else
+          false
+        end
+      end
+
+      if saved
         redirect_to members_path, notice: "Motorista cadastrado com sucesso."
       else
         render :new, status: :unprocessable_entity
@@ -29,8 +37,16 @@ module Members
     end
 
     def update
-      if @user.update(without_blank_password(driver_params))
-        audit("member.updated", @user, **Log.changes_of(@user, @user.driver))
+      updated = User.transaction do
+        if @user.update(without_blank_password(driver_params))
+          audit("member.updated", @user, **Log.changes_of(@user, @user.driver))
+          true
+        else
+          false
+        end
+      end
+
+      if updated
         redirect_to members_path, notice: "Motorista atualizado com sucesso."
       else
         render :edit, status: :unprocessable_entity

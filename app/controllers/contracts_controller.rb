@@ -30,8 +30,16 @@ class ContractsController < ApplicationController
     file = params[:contract_template]
     return redirect_to(contracts_path, alert: "Selecione o PDF do contrato.") if file.blank?
 
-    if current_company.update(contract_template: file)
-      audit("contract.template_uploaded", current_company, arquivo: current_company.contract_template.filename.to_s)
+    updated = Company.transaction do
+      if current_company.update(contract_template: file)
+        audit("contract.template_uploaded", current_company, arquivo: current_company.contract_template.filename.to_s)
+        true
+      else
+        false
+      end
+    end
+
+    if updated
       redirect_to contracts_path, notice: "Modelo de contrato atualizado. Os alunos já baixam esta versão."
     else
       redirect_to contracts_path, alert: current_company.errors.full_messages.to_sentence
@@ -48,18 +56,28 @@ class ContractsController < ApplicationController
   def approve
     return redirect_to(contract_path(@contract), alert: "Só é possível aprovar contratos em análise.") unless @contract.under_review?
 
-    @contract.approve!(current_user)
-    audit("contract.approved", @contract)
+    Contract.transaction do
+      @contract.approve!(current_user)
+      audit("contract.approved", @contract)
+    end
     redirect_to contracts_path, notice: "Contrato de #{@contract.student.user.name} aprovado. O aluno já pode usar o sistema."
+  rescue Contract::InvalidTransition => error
+    redirect_to contract_path(@contract), alert: error.message
   end
 
   def reject
     return redirect_to(contract_path(@contract), alert: "Só é possível recusar contratos em análise.") unless @contract.under_review?
 
-    @contract.reject!(current_user, params[:rejection_reason].to_s.strip)
-    audit("contract.rejected", @contract, motivo: @contract.rejection_reason)
+    Contract.transaction do
+      @contract.reject!(current_user, params[:rejection_reason].to_s.strip)
+      audit("contract.rejected", @contract, motivo: @contract.rejection_reason)
+    end
     redirect_to contracts_path, notice: "Contrato de #{@contract.student.user.name} recusado. O aluno vai ver o motivo e poderá reenviar."
+  rescue Contract::InvalidTransition => error
+    redirect_to contract_path(@contract), alert: error.message
   rescue ActiveRecord::RecordInvalid
+    raise unless @contract.errors[:rejection_reason].present?
+
     @contract.restore_attributes
     flash.now[:alert] = "Informe o motivo da recusa para o aluno saber o que corrigir."
     render :show, status: :unprocessable_entity

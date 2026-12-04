@@ -12,26 +12,30 @@ module Students
     end
 
     def create
-      checkin = Checkin.today_for!(student: @student, vehicle: @trip.vehicle)
       if checkin_sync_request?
         unless valid_checkin_sync_event_id? && params[:trip_id].to_s == @trip.id.to_s
           return render_checkin_sync_result("rejected", message: "Identificador ou viagem inválida.", status: :unprocessable_entity)
         end
 
-        outcome = checkin.record_step!(@step, @trip.direction, at: Checkin.recorded_time(params[:recorded_at], trip: @trip))
-        if outcome == :recorded
-          @trip.broadcast_state("checkin")
-          audit("checkin.qr_registered", @trip, etapa: Checkin::STEP_LABELS.fetch(@step))
+        outcome = Checkin.transaction do
+          checkin = Checkin.today_for!(student: @student, vehicle: @trip.vehicle)
+          recorded = checkin.record_step!(@step, @trip.direction, at: Checkin.recorded_time(params[:recorded_at], trip: @trip))
+          audit("checkin.qr_registered", @trip, etapa: Checkin::STEP_LABELS.fetch(@step)) if recorded == :recorded
+          recorded
         end
 
+        @trip.broadcast_state("checkin") if outcome == :recorded
         result = outcome == :recorded ? "confirmed" : "already_confirmed"
         message = outcome == :recorded ? "Check-in registrado pelo QR code." : "Esta etapa já estava registrada."
         return render_checkin_sync_result(result, message: message)
       end
 
-      checkin.advance!(@step, @trip.direction, at: Checkin.recorded_time(params[:recorded_at], trip: @trip))
+      Checkin.transaction do
+        checkin = Checkin.today_for!(student: @student, vehicle: @trip.vehicle)
+        checkin.advance!(@step, @trip.direction, at: Checkin.recorded_time(params[:recorded_at], trip: @trip))
+        audit("checkin.qr_registered", @trip, etapa: Checkin::STEP_LABELS.fetch(@step))
+      end
       @trip.broadcast_state("checkin")
-      audit("checkin.qr_registered", @trip, etapa: Checkin::STEP_LABELS.fetch(@step))
       redirect_to students_trip_path, notice: "#{Checkin::STEP_LABELS.fetch(@step)}: registrado pelo QR code."
     rescue Checkin::InvalidStep => error
       if checkin_sync_request?

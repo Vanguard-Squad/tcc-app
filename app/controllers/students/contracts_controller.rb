@@ -24,10 +24,16 @@ module Students
       file = params.dig(:contract, :signed_file)
       return redirect_to(students_contract_path, alert: "Selecione o PDF do contrato assinado.") if file.blank?
 
-      @contract.submit!(file)
-      audit("contract.submitted", @contract)
+      Contract.transaction do
+        @contract.submit!(file)
+        audit("contract.submitted", @contract)
+      end
       redirect_to students_contract_path, notice: "Contrato enviado! Agora é só aguardar a análise da secretaria."
+    rescue Contract::InvalidTransition => error
+      redirect_to students_contract_path, alert: error.message
     rescue ActiveRecord::RecordInvalid
+      raise unless @contract.errors.any?
+
       flash.now[:alert] = @contract.errors.full_messages.to_sentence
       @contract.restore_attributes
       render :show, status: :unprocessable_entity
