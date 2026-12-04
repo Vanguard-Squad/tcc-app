@@ -8,7 +8,6 @@ export default class extends Controller {
 
   submit(event) {
     event.preventDefault()
-    this.stampTime()
     this.stampEventId()
 
     submitCheckin({
@@ -16,17 +15,6 @@ export default class extends Controller {
       fields: [ ...new FormData(this.element).entries() ],
       onlineOnly: this.onlineOnlyValue
     })
-  }
-
-  stampTime() {
-    let input = this.element.querySelector("input[name=recorded_at]")
-    if (!input) {
-      input = document.createElement("input")
-      input.type = "hidden"
-      input.name = "recorded_at"
-      this.element.appendChild(input)
-    }
-    input.value = new Date().toISOString()
   }
 
   stampEventId() {
