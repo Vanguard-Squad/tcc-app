@@ -7,7 +7,7 @@ NavWay é uma aplicação web para organizar o transporte de estudantes e dar vi
 - **Gestão da empresa:** cadastro de gestores, motoristas, alunos, veículos, faculdades, rotas e pontos; acompanhamento de viagens e check-ins; análise de contratos e consulta ao registro de auditoria.
 - **Motorista:** consulta passageiros e rota, inicia e encerra viagens, compartilha posição do GPS e exibe um QR code rotativo para check-in.
 - **Aluno:** acompanha o ônibus no mapa, visualiza o próximo ponto de referência, registra embarque e desembarque e envia o contrato assinado para análise.
-- **Check-in:** quatro etapas distribuem-se entre os trajetos de ida e volta. O QR code exige conexão com o servidor e expira em dois minutos. O registro manual pode ficar pendente no navegador e sincronizar quando a conexão voltar.
+- **Check-in:** quatro etapas distribuem-se entre os trajetos de ida e volta. O QR code exige conexão com o servidor e expira em dois minutos. O registro manual pode ser salvo offline por conta por até 7 dias e tenta sincronizar quando o app é reaberto ou a conexão volta. A mesma viagem precisa continuar ativa; o horário gravado é o recebimento pelo servidor.
 - **Contratos:** a empresa disponibiliza um modelo PDF; o aluno envia o documento assinado; a equipe confere a assinatura e aprova ou recusa o envio manualmente. Não há integração automática com o gov.br.
 - **Separação por empresa:** os dados operacionais são associados à empresa e as ações relevantes aparecem na auditoria.
 
@@ -62,10 +62,10 @@ Os testes de sistema usam Chromium e são executados no workflow de CI em [.gith
 - Geocodificação de novos endereços, tiles do mapa e cálculo de rota dependem de serviços externos (Nominatim/OpenStreetMap e OSRM). A disponibilidade e os limites desses serviços não são controlados pela aplicação.
 - A posição depende da permissão de localização e do sinal GPS do dispositivo. Para acesso fora de `localhost`, o navegador exige origem segura, normalmente HTTPS.
 - Quando OSRM não responde, o mapa indica que usa uma aproximação em linha reta; essa linha não representa uma rota rodoviária calculada.
-- O QR code só funciona online. O check-in manual offline fica na fila da conta por até 7 dias; para sincronizar, a mesma viagem ainda precisa estar ativa. Depois que a viagem termina, o servidor rejeita o evento e a interface avisa o aluno. O horário informado pelo aparelho não comprova presença.
+- O QR code só funciona online. O check-in manual offline fica na fila da conta por até 7 dias e tenta sincronizar ao reabrir o app ou recuperar conexão. Para sincronizar, a mesma viagem ainda precisa estar ativa; depois que termina, o servidor rejeita o evento e a interface avisa o aluno. O horário gravado é o recebimento pelo servidor, não o relógio do aparelho.
 - A conferência do contrato é humana; validação de PDF não comprova a autenticidade da assinatura. A aplicação não verifica assinatura gov.br automaticamente.
 - `compose.production.yml` é uma simulação técnica isolada, não um deploy pronto para clientes. Domínio, TLS, política de backup e restauração, observabilidade, resposta a incidentes, retenção e demais requisitos operacionais e de privacidade precisam ser definidos antes de uso real.
 
 ## Autoria e materiais acadêmicos
 
-Não foram incluídos nomes de coautores, repositório mobile ou PDF acadêmico porque esses dados e as permissões de publicação ainda precisam ser confirmados pelos titulares. Este repositório também não declara uma licença open source.
+Por enquanto, autoria individual, repositório mobile e PDF acadêmico foram omitidos a pedido do proprietário. Este repositório também não declara uma licença open source.
