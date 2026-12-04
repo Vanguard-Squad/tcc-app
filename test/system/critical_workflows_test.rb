@@ -129,4 +129,33 @@ class CriticalWorkflowsTest < ApplicationSystemTestCase
 
     assert_text "Serviço de rotas indisponível. A linha e o tempo são estimativas em linha reta."
   end
+
+  test "a manual check-in saved offline syncs when the student reopens the app online" do
+    _owner, company = create_company_with_owner!
+    college = create_college!(company: company)
+    route = create_route!(company: company, name: "Rota com instabilidade")
+    create_stop!(route: route)
+    vehicle = create_vehicle!(company: company)
+    vehicle.update!(route: route)
+    driver = create_driver!(company: company).driver
+    create_vehicle_driver!(driver: driver, vehicle: vehicle)
+    student_user = create_student!(company: company, college: college)
+    create_vehicle_student!(vehicle: vehicle, student: student_user.student)
+    create_trip!(vehicle: vehicle, driver: driver)
+
+    sign_in_as(student_user)
+    visit students_trip_path
+    page.execute_script("Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false })")
+
+    click_button "Embarquei no ônibus"
+    assert_text "Check-in salvo neste aparelho."
+    queue_count = "JSON.parse(localStorage.getItem('navway:pending-checkins:#{student_user.id}') || '[]').length"
+    assert_equal 1, page.evaluate_script(queue_count)
+
+    visit students_trip_path
+
+    assert_button "Cheguei na faculdade"
+    assert Checkin.today_for(student: student_user.student, vehicle: vehicle).boarded_initial
+    assert_equal 0, page.evaluate_script(queue_count)
+  end
 end
