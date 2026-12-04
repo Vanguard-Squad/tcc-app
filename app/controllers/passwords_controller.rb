@@ -23,8 +23,16 @@ class PasswordsController < ApplicationController
       return render :edit, status: :unprocessable_entity
     end
 
-    if current_user.update(password: params[:password], password_confirmation: params[:password_confirmation], must_change_password: false)
-      audit("session.password_changed", current_user)
+    updated = User.transaction do
+      if current_user.update(password: params[:password], password_confirmation: params[:password_confirmation], must_change_password: false)
+        audit("session.password_changed", current_user)
+        true
+      else
+        false
+      end
+    end
+
+    if updated
       redirect_to root_path, notice: "Senha alterada com sucesso."
     else
       flash.now[:alert] = current_user.errors.full_messages.to_sentence

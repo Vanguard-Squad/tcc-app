@@ -21,8 +21,16 @@ class VehiclesController < ApplicationController
   def create
     @vehicle = current_company.vehicles.new(vehicle_params)
 
-    if @vehicle.save
-      audit("vehicle.created", @vehicle)
+    saved = Vehicle.transaction do
+      if @vehicle.save
+        audit("vehicle.created", @vehicle)
+        true
+      else
+        false
+      end
+    end
+
+    if saved
       redirect_to vehicles_path, notice: "Ônibus cadastrado com sucesso."
     else
       render :new, status: :unprocessable_entity
@@ -33,8 +41,16 @@ class VehiclesController < ApplicationController
   end
 
   def update
-    if @vehicle.update(vehicle_params)
-      audit("vehicle.updated", @vehicle, **Log.changes_of(@vehicle))
+    updated = Vehicle.transaction do
+      if @vehicle.update(vehicle_params)
+        audit("vehicle.updated", @vehicle, **Log.changes_of(@vehicle))
+        true
+      else
+        false
+      end
+    end
+
+    if updated
       redirect_to vehicles_path, notice: "Ônibus atualizado com sucesso."
     else
       render :edit, status: :unprocessable_entity

@@ -22,8 +22,16 @@ class RoutesController < ApplicationController
     @route = current_company.routes.new(route_params)
     assign_stop_order
 
-    if @route.save
-      audit("route.created", @route)
+    saved = Route.transaction do
+      if @route.save
+        audit("route.created", @route)
+        true
+      else
+        false
+      end
+    end
+
+    if saved
       redirect_to routes_path, notice: "Rota cadastrada com sucesso."
     else
       load_stop_address_options
@@ -39,8 +47,16 @@ class RoutesController < ApplicationController
     @route.assign_attributes(route_params)
     assign_stop_order
 
-    if @route.save
-      audit("route.updated", @route, **Log.changes_of(@route), paradas: @route.stops.size)
+    saved = Route.transaction do
+      if @route.save
+        audit("route.updated", @route, **Log.changes_of(@route), paradas: @route.stops.size)
+        true
+      else
+        false
+      end
+    end
+
+    if saved
       redirect_to routes_path, notice: "Rota atualizada com sucesso."
     else
       load_stop_address_options

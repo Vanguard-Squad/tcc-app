@@ -32,7 +32,11 @@ class Trip < ApplicationRecord
   end
 
   def finish!
-    update!(status: :finished, finished_at: Time.current)
+    self.class.transaction do
+      update!(status: :finished, finished_at: Time.current)
+      yield self if block_given?
+    end
+
     broadcast_state("finished")
   end
 
@@ -47,6 +51,12 @@ class Trip < ApplicationRecord
   private
     def driver_assigned_to_vehicle
       return if vehicle.blank? || driver.blank?
+      return if driver.user.blank?
+
+      if driver.user.company_id != vehicle.company_id
+        errors.add(:driver, "não pertence à empresa deste ônibus")
+        return
+      end
 
       errors.add(:driver, "não está vinculado a este ônibus") unless vehicle.vehicle_drivers.exists?(driver_id: driver_id)
     end

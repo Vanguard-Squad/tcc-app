@@ -19,13 +19,14 @@ class MembersController < ApplicationController
 
   def toggle_active
     member = current_company.employees.where(role: current_user.manageable_roles).find(params[:id])
-    member.update!(is_active: !member.is_active?)
+    User.transaction do
+      member.update!(is_active: !member.is_active?)
+      audit(member.is_active? ? "member.activated" : "member.deactivated", member)
+    end
 
     if member.is_active?
-      audit("member.activated", member)
       redirect_to members_path, notice: "#{member.name} foi reativado(a)."
     else
-      audit("member.deactivated", member)
       redirect_to members_path, notice: "#{member.name} foi desativado(a) e não consegue mais entrar no sistema."
     end
   end

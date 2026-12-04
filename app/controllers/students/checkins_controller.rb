@@ -26,22 +26,26 @@ module Students
         return redirect_to students_trip_path, alert: "Etapa inválida para esta viagem."
       end
 
-      checkin = Checkin.today_for!(student: student, vehicle: trip.vehicle)
       if checkin_sync_request?
-        outcome = checkin.record_step!(step, trip.direction, at: Time.current)
-        if outcome == :recorded
-          trip.broadcast_state("checkin")
-          audit("checkin.registered", trip, etapa: Checkin::STEP_LABELS.fetch(step))
+        outcome = Checkin.transaction do
+          checkin = Checkin.today_for!(student: student, vehicle: trip.vehicle)
+          recorded = checkin.record_step!(step, trip.direction, at: Time.current)
+          audit("checkin.registered", trip, etapa: Checkin::STEP_LABELS.fetch(step)) if recorded == :recorded
+          recorded
         end
 
+        trip.broadcast_state("checkin") if outcome == :recorded
         result = outcome == :recorded ? "confirmed" : "already_confirmed"
         message = outcome == :recorded ? "Check-in registrado." : "Esta etapa já estava registrada."
         return render_checkin_sync_result(result, message: message)
       end
 
-      checkin.advance!(step, trip.direction, at: Time.current)
+      Checkin.transaction do
+        checkin = Checkin.today_for!(student: student, vehicle: trip.vehicle)
+        checkin.advance!(step, trip.direction, at: Time.current)
+        audit("checkin.registered", trip, etapa: Checkin::STEP_LABELS.fetch(step))
+      end
       trip.broadcast_state("checkin")
-      audit("checkin.registered", trip, etapa: Checkin::STEP_LABELS.fetch(step))
       redirect_to students_trip_path, notice: "#{Checkin::STEP_LABELS.fetch(step)}: registrado."
     rescue Checkin::InvalidStep => error
       if checkin_sync_request?

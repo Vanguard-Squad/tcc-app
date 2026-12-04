@@ -84,7 +84,9 @@ module Students
     end
 
     test "student with an approved contract uses the system normally" do
-      @student_user.student.current_contract.update!(status: :approved)
+      contract = @student_user.student.current_contract
+      contract.submit!(signed_contract_upload)
+      contract.approve!(@company.owner)
       sign_in(@student_user)
 
       get root_url

@@ -37,6 +37,24 @@ module Drivers
       assert_redirected_to drivers_route_path
     end
 
+    test "a database race while starting a trip returns a useful message" do
+      sign_in(@driver_user)
+      raise_conflict = -> { raise ActiveRecord::RecordNotUnique if Thread.current[:trip_start_conflict] }
+      Trip.set_callback(:create, :before, raise_conflict)
+
+      begin
+        Thread.current[:trip_start_conflict] = true
+        assert_no_difference "Trip.count" do
+          post drivers_trip_url, params: { direction: "outbound" }
+        end
+        assert_redirected_to drivers_route_path
+        assert_match "já tem uma viagem em andamento", flash[:alert]
+      ensure
+        Thread.current[:trip_start_conflict] = nil
+        Trip.skip_callback(:create, :before, raise_conflict)
+      end
+    end
+
     test "invalid direction is rejected" do
       sign_in(@driver_user)
 

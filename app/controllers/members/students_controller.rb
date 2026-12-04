@@ -21,8 +21,16 @@ module Members
       @user.must_change_password = true
       assign_company_to_new_college
 
-      if @user.save
-        audit("member.created", @user)
+      saved = User.transaction do
+        if @user.save
+          audit("member.created", @user)
+          true
+        else
+          false
+        end
+      end
+
+      if saved
         redirect_to members_path, notice: "Aluno cadastrado com sucesso."
       else
         prepare_new_college_fields
@@ -36,10 +44,19 @@ module Members
     end
 
     def update
-      @user.must_change_password = true if student_update_params[:password].present?
+      attributes = student_update_params
+      @user.must_change_password = true if attributes[:password].present?
 
-      if @user.update(without_blank_password(student_update_params))
-        audit("member.updated", @user, **Log.changes_of(@user, @user.student, @user.student.address))
+      updated = User.transaction do
+        if @user.update(without_blank_password(attributes))
+          audit("member.updated", @user, **Log.changes_of(@user, @user.student, @user.student.address))
+          true
+        else
+          false
+        end
+      end
+
+      if updated
         redirect_to members_path, notice: "Aluno atualizado com sucesso."
       else
         load_colleges

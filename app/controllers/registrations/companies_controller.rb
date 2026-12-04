@@ -11,9 +11,17 @@ module Registrations
     def create
       @company = current_user.build_owned_company(company_params)
 
-      if @company.save
-        current_user.update!(company: @company)
-        audit("company.created", @company)
+      saved = Company.transaction do
+        if @company.save
+          current_user.update!(company: @company)
+          audit("company.created", @company)
+          true
+        else
+          false
+        end
+      end
+
+      if saved
         redirect_to root_path, notice: "Cadastro concluído! Bem-vindo(a), #{current_user.name}."
       else
         render :new, status: :unprocessable_entity

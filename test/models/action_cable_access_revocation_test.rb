@@ -40,7 +40,7 @@ class ActionCableAccessRevocationTest < ActiveSupport::TestCase
     contract = user.student.create_contract!
 
     assert_broadcasts(internal_channel(user), 1) do
-      contract.update!(status: :under_review)
+      contract.submit!(signed_contract_upload)
     end
   end
 

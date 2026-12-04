@@ -1,11 +1,20 @@
 ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
+require "stringio"
 
 Geocoder.configure(lookup: :test, ip_lookup: :test)
 
 module RegistrationTestHelpers
   PASSWORD = "Senha@segura123"
+
+  def signed_contract_upload
+    {
+      io: StringIO.new(Rails.root.join("test/fixtures/files/signed_contract.pdf").binread),
+      filename: "signed_contract.pdf",
+      content_type: "application/pdf"
+    }
+  end
 
   def create_company_with_owner!(name: "Empresa #{SecureRandom.hex(4)}")
     address = Address.create!(
