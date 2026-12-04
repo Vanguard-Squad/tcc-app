@@ -51,6 +51,24 @@ module Students
       assert_not_nil Checkin.today_for(student: @student, vehicle: @vehicle).disembarked_college
     end
 
+    test "QR check-in records server receipt time instead of the device timestamp" do
+      token = @trip.qr_checkin_token
+      sign_in(@student_user)
+      server_received_at = @trip.started_at + 90.seconds
+
+      travel_to server_received_at do
+        post students_qr_checkin_url, params: {
+          token: token,
+          step: "boarded_initial",
+          recorded_at: (@trip.started_at + 30.seconds).iso8601
+        }
+
+        assert_redirected_to students_trip_path
+        assert_equal server_received_at.to_i,
+          Checkin.today_for(student: @student, vehicle: @vehicle).reload.boarded_initial.to_i
+      end
+    end
+
     test "offline QR sync retries the same step without advancing the next one" do
       token = @trip.qr_checkin_token
       sign_in(@student_user)

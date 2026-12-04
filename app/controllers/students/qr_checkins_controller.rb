@@ -18,7 +18,7 @@ module Students
           return render_checkin_sync_result("rejected", message: "Identificador ou viagem inválida.", status: :unprocessable_entity)
         end
 
-        outcome = checkin.record_step!(@step, @trip.direction, at: Checkin.recorded_time(params[:recorded_at], trip: @trip))
+        outcome = checkin.record_step!(@step, @trip.direction, at: Time.current)
         if outcome == :recorded
           @trip.broadcast_state("checkin")
           audit("checkin.qr_registered", @trip, etapa: Checkin::STEP_LABELS.fetch(@step))
@@ -29,7 +29,7 @@ module Students
         return render_checkin_sync_result(result, message: message)
       end
 
-      checkin.advance!(@step, @trip.direction, at: Checkin.recorded_time(params[:recorded_at], trip: @trip))
+      checkin.advance!(@step, @trip.direction, at: Time.current)
       @trip.broadcast_state("checkin")
       audit("checkin.qr_registered", @trip, etapa: Checkin::STEP_LABELS.fetch(@step))
       redirect_to students_trip_path, notice: "#{Checkin::STEP_LABELS.fetch(@step)}: registrado pelo QR code."
