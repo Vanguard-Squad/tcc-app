@@ -17,6 +17,18 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_registration_company_path
   end
 
+  test "preserves the requested path for unauthenticated HEAD requests" do
+    owner, = create_company_with_owner!
+
+    head routes_url
+    assert_redirected_to login_path
+    assert_equal routes_path, session[:return_to]
+
+    post login_url, params: { email: owner.email, password: RegistrationTestHelpers::PASSWORD }
+
+    assert_redirected_to routes_path
+  end
+
   test "rejects an invalid password" do
     owner, = create_company_with_owner!
 
