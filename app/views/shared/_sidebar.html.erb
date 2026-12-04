@@ -8,7 +8,7 @@
   </div>
 
   <% items = navigation_items %>
-  <div class="nav-line" style="--nav-count: <%= items.size %>">
+  <div class="nav-line">
     <% items.each do |item| %>
       <%= nav_item(item.label, item.path, item.icon, active: item.active) %>
     <% end %>
