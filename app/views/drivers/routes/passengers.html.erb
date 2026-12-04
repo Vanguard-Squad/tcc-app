@@ -30,7 +30,7 @@
         <% if trip_here %>
           <% boarded, total = @grouping.boarding_counts(direction) %>
           <p class="trip-summary">Viagem em andamento: <strong class="numeric"><%= boarded %> de <%= total %></strong> já embarcaram.</p>
-          <div class="progress"><div class="progress-bar" style="width: <%= total.positive? ? boarded * 100 / total : 0 %>%"></div></div>
+          <progress class="trip-progress" value="<%= boarded %>" max="<%= [ total, 1 ].max %>" aria-label="Alunos embarcados"><%= boarded %> de <%= total %></progress>
         <% end %>
 
         <% if leg[:grouped].empty? && leg[:unmatched].empty? %>
