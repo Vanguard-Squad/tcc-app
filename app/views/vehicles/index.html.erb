@@ -41,9 +41,10 @@
               <%= vehicle.drivers.map { |driver| driver.user.name }.uniq.to_sentence.presence || tag.span("Ninguém na escala", class: "muted") %>
             </td>
             <td data-label="Lotação">
+              <% seats = [ vehicle.seats.to_i, 1 ].max %>
               <div class="occupancy" title="<%= riders %> alunos para <%= vehicle.seats %> lugares">
                 <span class="numeric"><%= riders %>/<%= vehicle.seats %></span>
-                <span class="occupancy-bar"><span style="width: <%= vehicle.seats.to_i.positive? ? [ riders * 100 / vehicle.seats, 100 ].min : 0 %>%"></span></span>
+                <progress class="occupancy-bar" max="<%= seats %>" value="<%= [ riders, seats ].min %>" aria-label="Lotação: <%= riders %> de <%= seats %> lugares"><%= riders %> de <%= seats %></progress>
               </div>
             </td>
             <td>
