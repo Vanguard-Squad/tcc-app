@@ -26,18 +26,6 @@ O NavWay conecta equipes de transporte, motoristas e alunos em uma aplicação p
 
 A cobertura exclui JavaScript, templates, arquivos Ruby não carregados e testes de sistema; consultas não medem tempo de resposta.
 
-## Capturas de tela e demonstração
-
-As capturas usam dados fictícios. A tela mobile é a interface web responsiva.
-
-<p align="center"><strong>Desktop · Painel de gestão</strong></p>
-<p align="center"><img src="docs/screenshots/management-dashboard.png" alt="Painel de gestão com viagem ativa, mapa da frota, alertas e check-ins" width="900"></p>
-
-<p align="center"><strong>Mobile · Viagem do aluno</strong></p>
-<p align="center"><img src="docs/screenshots/student-trip-mobile.png" alt="Tela mobile da viagem do aluno com próxima etapa de check-in e mapa" width="260"></p>
-
-[Assistir ao vídeo de demonstração (MP4)](docs/screenshots/demo.mp4).
-
 ## Conteúdo
 
 - [Funcionalidades](#funcionalidades)
@@ -200,7 +188,7 @@ Testes de sistema usam `bin/rails test:system` e requerem Chromium, ausente da i
 
 ## Validação e desempenho
 
-Foram refeitos o build e a inicialização Docker, a verificação do endpoint `/up`, os seeds, os testes Rails e as verificações estáticas em **4 de dezembro de 2026**, sobre o código no commit `0e478a1`; esta branch contém mudanças apenas nos READMEs. `/up` respondeu HTTP 200 e os seeds concluíram.
+Foram refeitos o build e a inicialização Docker, a verificação do endpoint `/up`, os seeds, os testes Rails e as verificações estáticas em **4 de dezembro de 2026**, sobre o código da aplicação; esta branch contém mudanças apenas nos READMEs. `/up` respondeu HTTP 200 e os seeds concluíram.
 
 | Verificação refeita para este README | Resultado |
 |---|---|
@@ -211,7 +199,7 @@ Foram refeitos o build e a inicialização Docker, a verificação do endpoint `
 | Bundler Audit | Nenhuma dependência Ruby vulnerável encontrada. |
 | Importmap Audit | Nenhum pacote JavaScript vulnerável encontrado. |
 
-O último registro de cobertura no repositório é de 93,91% das linhas Ruby em 58 arquivos `app/` carregados no commit `45a7bda`; não inclui JavaScript, templates, arquivos Ruby não carregados nem testes de sistema. O smoke test do Compose de produção está registrado no commit `db73078`. Consulte [docs/validation.md](docs/validation.md) para escopo e resultados anteriores.
+O último registro de cobertura no repositório é de 93,91% das linhas Ruby em 58 arquivos `app/` carregados; não inclui JavaScript, templates, arquivos Ruby não carregados nem testes de sistema. O smoke test do Compose de produção também está documentado em [docs/validation.md](docs/validation.md), junto do escopo e dos resultados anteriores.
 
 O workflow `.github/workflows/ci.yml` roda testes, suíte de navegador, lint e scans em runners do GitHub. Consulte o badge acima para o estado atual.
 

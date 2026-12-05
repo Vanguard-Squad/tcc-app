@@ -26,18 +26,6 @@ NavWay is a Rails platform for university transport operations, connecting compa
 
 Coverage excludes JavaScript, templates, unloaded Ruby files, and system tests; query counts are not response-time measurements.
 
-## Screenshots and demo
-
-The screenshots use the repository's demo data. The dashboard is shown at desktop width; the student trip page is a responsive mobile-browser view.
-
-<p align="center"><strong>Desktop · Management dashboard</strong></p>
-<p align="center"><img src="docs/screenshots/management-dashboard.png" alt="Management dashboard with an active trip, fleet map, alerts, and today's check-ins" width="900"></p>
-
-<p align="center"><strong>Mobile · Student trip</strong></p>
-<p align="center"><img src="docs/screenshots/student-trip-mobile.png" alt="Student trip page with the next check-in action and route map" width="260"></p>
-
-[Watch the existing demo video (MP4)](docs/screenshots/demo.mp4).
-
 ## Contents
 
 - [Features](#features)
@@ -204,7 +192,7 @@ Use demo accounts only in the isolated local database. Do not publish their cred
 
 ## Validation and performance
 
-The Docker build, development startup, `/up` health endpoint, seed task, Rails tests, and static checks were rerun on **4 December 2026** against source commit `0e478a1`; this branch changes documentation only. The isolated Compose startup returned HTTP 200 and the seed task completed.
+The Docker build, development startup, `/up` health endpoint, seed task, Rails tests, and static checks were rerun on **4 December 2026** against the application code; this branch changes documentation only. The isolated Compose startup returned HTTP 200 and the seed task completed.
 
 | Check rerun for this README | Result |
 |---|---|
@@ -215,7 +203,7 @@ The Docker build, development startup, `/up` health endpoint, seed task, Rails t
 | Bundler Audit | No vulnerable Ruby dependencies found. |
 | Importmap Audit | No vulnerable JavaScript packages found. |
 
-The last recorded system snapshot reports 6 headless-Chromium tests / 28 assertions and 93.91% Ruby line coverage for 58 loaded `app/` files at `45a7bda`, plus a production-like Compose smoke test at `db73078`; see [docs/validation.md](docs/validation.md). Coverage excludes JavaScript, templates, unloaded Ruby files, and system tests. The default Docker image lacks Chromium.
+The last recorded system snapshot reports 6 headless-Chromium tests / 28 assertions and 93.91% Ruby line coverage for 58 loaded `app/` files, plus a production-like Compose smoke test; see [docs/validation.md](docs/validation.md). Coverage excludes JavaScript, templates, unloaded Ruby files, and system tests. The default Docker image lacks Chromium.
 
 The CI workflow at `.github/workflows/ci.yml` runs the same test, browser, lint, and security checks on GitHub-hosted runners. Consult it for current status.
 
