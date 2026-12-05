@@ -233,7 +233,7 @@ Não há arquivo `LICENSE` neste repositório.
 
 ### Aplicativos nativos
 
-O repositório complementar [jconst-dev/tcc-app-native](https://github.com/jconst-dev/tcc-app-native) contém shells Android (Kotlin) e iOS (Swift) com Hotwire Native. Eles carregam a aplicação Rails e consultam `/configurations/android` ou `/configurations/ios` para obter as regras de navegação. No Android local, a integração usa `adb reverse`; builds iOS requerem macOS e Xcode. O código e a integração foram inspecionados, mas os apps não foram compilados nem testados em dispositivos nesta revisão.
+O repositório complementar [jconst-dev/tcc-app-native](https://github.com/jconst-dev/navway-mobile) contém shells Android (Kotlin) e iOS (Swift) com Hotwire Native. Eles carregam a aplicação Rails e consultam `/configurations/android` ou `/configurations/ios` para obter as regras de navegação. No Android local, a integração usa `adb reverse`; builds iOS requerem macOS e Xcode. O código e a integração foram inspecionados, mas os apps não foram compilados nem testados em dispositivos nesta revisão.
 
 | Documento | Conteúdo |
 |---|---|
